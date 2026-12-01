@@ -102,7 +102,7 @@ uint8 g_vdSalAcel16msin( void )
     uint8 t_u8AcelPctO;
     uint8 t_u8PctDelta;
     uint8 t_u8Crtflg;
-
+/* 以下編集予定 */
 
 /* 以下はまだ編集してない。 */
     u8tAcelpct = u8gBios2bswifAcelthl;
