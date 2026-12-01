@@ -20,7 +20,7 @@
 #define SALACEL_H
 
 /**
- * @defgroup SalAcel モジュール和名
+ * @defgroup SalAcel アクセル補正
  * @brief    アクセル補正を実施する。
  * @{
  */
@@ -32,7 +32,7 @@
 /*+++ external variable, macros ++++++++++++++++++++++++++++++++++++++++++++++*/
 
 /**
- * @name 外部公開変数・定数
+ * @name 外部公開変数・定数 extern宣言
  * @{
  */
 
@@ -59,7 +59,7 @@ void g_vdSalAceInit( void );
  * @par 処理タイミング
  *          16ms入力時
  */
-uint8 g_vdModuleSetMode( uint8 t_u8Mode );
+uint8 g_vdSalAcel16msin( void );
 
 
 /** @} */ /* end of group SalAcel */

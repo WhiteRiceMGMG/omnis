@@ -1,16 +1,16 @@
 /*+++ abstraction ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 /**
- * @file      mymodule.c
+ * @file      SalAcel.c
  * @brief     モジュール処理本体
  * @details   モジュールの内部処理を実装する。
- * @ingroup   mymodule
+ * @ingroup   SalAcel
  *
  * @par ドメイン
  *            APL
  *
  * @author    agawa
- * @date      YYYY.MM.DD
- * @copyright (c) 20XX agawa
+ * @date      2026.11.29
+ * @copyright (c) 2026 agawa
  *
  * @par 改訂履歴
  * | 日付       | 内容             |
@@ -26,141 +26,123 @@
 #include "../../ss/debug/log/print_log.h"
 #endif
 
-#include "mymodule.h"
+#include "../SalAcel.h"
 
-/*+++ external variable, macros ++++++++++++++++++++++++++++++++++++++++++++++*/
-/** @brief モジュール状態 */
-uint8 g_u8ModuleSample;
+/*+++ external variable ++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+/**
+ * @name 外部公開変数・定数定義
+ * @{
+ */
+/** @brief アクセル開度 */
+uint8 g_u8SalAcelPct;
+
+/** @brief アクセル補正有無 */
+uint8 g_u8SalAcelFlg;
+
+/** @} */
 
 /*+++ internal variable, macros ++++++++++++++++++++++++++++++++++++++++++++++*/
 /**
- * @name 内部変数
+ * @name 内部公開変数・定数定義
  * @{
  */
+/** @brief アクセルデッドバンド */
+#define s_u8_ACELCRT_DEADBAND  ((uint8_t)((4.) / ((100.) / (256.) + 0.5)))
 
-/** @brief 現在の動作モード */
-static uint8 s_u8ModuleMode;
-
-/** @brief 前回の動作モード */
-static uint8 s_u8ModuleMode_o;
-
+/** @brief アクセル開度 */
+static uint8 s_u8SalAcelThlpctO;
 /** @} */
-
-/**
- * @name 判定閾値
- * @{
- */
-
-/** @brief 動作判定閾値 */
-#define s_u8_MYMODULE_THRESHOLD ((uint8)100U)
-
-/** @} */
-
 /*+++ internal function prototype ++++++++++++++++++++++++++++++++++++++++++++*/
-
-/** @brief  モジュール関数 */
-static uint8 s_u8ModuleFunction( uint8 t_u8Val );
-
-/** @brief  モジュールアップデート */
-static void  s_vdModuleUpdate( void );
 
 /*+++ external function ++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
 /**
- * @brief   モジュール初期化関数
- * @details モジュール内部の状態を初期化する。
- *
- * @pre     なし
- * @post    各内部変数が初期値になっていること。
+ * @brief   アクセル初期化
+ * @par 処理タイミング
+ *          初期化時
  */
-void
-g_vdModuleInit( void )
+void g_vdSalAceInit( void )
 {
-    s_u8ModuleMode   = u8s_MYMODULE_MODE_OFF;
-    s_u8ModuleMode_o = u8s_MYMODULE_MODE_OFF;
+#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
+    vdgLogPrint( "start g_vdSalAceInit()" );
+#endif
+    s_u8SalAcelThlpctO  = (uint8)0;
+    g_u8SalAcelPct = (uint8)0;
+    g_u8SalAcelFlg = (uint8)OFF;
 
-    g_u8ModuleSample = u8s_MYMODULE_MODE_OFF;
+#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
+    vdgLogArgPrint( "s_u8SalAcelThlpctO = %d", (uint32_t)s_u8SalAcelThlpctO );
+    vdgLogArgPrint( "g_u8SalAcelPct = %d", (uint32_t)g_u8SalAcelPct );
+    vdgLogArgPrint( "g_u8SalAcelFlg = %d", (uint32_t)g_u8SalAcelFlg );
+#endif
 }
 
-/**
- * @brief   モジュール周期処理関数
- * @details モジュールの主処理を実行する。
- *
- * @pre     g_vdModuleInit() が呼び出されていること。
- * @see     s_vdModuleUpdate()
- */
-void
-g_vdModuleMainFunction( void )
-{
-    /* 内部処理 */
-    s_vdModuleUpdate();
-
-}
 
 /**
- * @brief   モジュール動作モード設定関数
- * @details 指定されたモードの妥当性を確認し、動作モードを更新する。
- *
- * @param[in] t_u8Mode 設定する動作モード
- *
- * @return  処理結果
- * @retval  s_u8_MYMODULE_RET_OK  正常終了
- * @retval  s_u8_MYMODULE_RET_NG  異常終了
+ * @brief   アクセル16ms入力
+ * @par 処理タイミング
+ *          16ms入力時
  */
-uint8
-g_vdModuleSetMode( uint8 t_u8Mode )
+uint8 g_vdSalAcel16msin( void )
 {
-    uint8 t_u8Result;
+#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
+    vdgLogPrint( "start g_vdSalAcel16msin()" );
+    vdgLogArgPrint( "input : s_u8SalAcelThlpctO = %d", (uint32_t)s_u8SalAcelThlpctO );
+    vdgLogArgPrint( "input : g_u8SalAcelPct = %d", (uint32_t)g_u8SalAcelPct );
+    vdgLogArgPrint( "input : g_u8SalAcelFlg = %d", (uint32_t)g_u8SalAcelFlg );
+#endif
 
-    t_u8Result = g_u8_MYMODULE_RET_NG;
+/* ↓削除予定 */
+    uint8_t u8tAcelpct;
+    uint8_t u8tAcelpctO;
+    uint8_t u8tPctdelta;
+    uint8_t u8tCrtflg;
+/* ↑削除予定 */
+    uint8 t_u8AcelPct;
+    uint8 t_u8AcelPctO;
+    uint8 t_u8PctDelta;
+    uint8 t_u8Crtflg;
 
-    if ( s_u8ModuleFunction( u8tMode ) == (uint8)ON )
+
+/* 以下はまだ編集してない。 */
+    u8tAcelpct = u8gBios2bswifAcelthl;
+    u8tAcelpctO = u8sSacelcrtThlpctO;
+
+    if ( u8tAcelpct > u8g_MAX )
     {
-        s_u8ModuleMode = u8tMode;
-        t_u8Result = g_u8_MYMODULE_RET_NG;
+        u8tAcelpct = u8g_MAX;
     }
 
-    return t_u8Result;
+    if ( u8tAcelpct >= u8tAcelpctO )
+    {
+        u8tPctdelta = u8tAcelpct - u8tAcelpctO;
+    }
+    else
+    {
+        u8tPctdelta = u8tAcelpctO - u8tAcelpct;
+    }
+
+
+    u8tCrtflg = (uint8_t)OFF;
+    if ( u8tPctdelta <= u8s_ACELCRT_DEADBAND )
+    {
+        u8tCrtflg = (uint8_t)ON;
+        u8tAcelpct = u8tAcelpctO;
+    }
+
+    u8sSacelcrtThlpctO = u8tAcelpct;
+    u8gSacelcrtifThlpct = u8tAcelpct;
+    u8gSacelcrtifCrtflg = u8tCrtflg;
+
+#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
+    vdgLogArgPrint( "output : u8sSacelcrtThlpctO = %d", (uint32_t)u8sSacelcrtThlpctO );
+    vdgLogArgPrint( "output : u8gSacelcrtifThlpct = %d", (uint32_t)u8gSacelcrtifThlpct );
+    vdgLogArgPrint( "output : u8gSacelcrtifCrtflg = %d", (uint32_t)u8gSacelcrtifCrtflg );
+#endif
+
 }
 
 /*+++ internal function ++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
-/**
- * @brief   動作モード妥当性判定
- * @details 指定された動作モードが有効範囲内であるか判定する。
- *
- * @param[in] t_u8Mode 判定する動作モード
- *
- * @return  判定結果
- * @retval  ON   有効
- * @retval  OFF  無効
- *
- * @scope   internal
- */
-static uint8
-s_u8ModuleFunction( uint8 u8tMode )
-{
-    uint8 t_u8Result;
-
-    t_u8Result = (uint8)OFF;
-
-    if ( ( t_u8Mode == g_u8_MYMODULE_MODE_OFF )
-      || ( u8tMode == g_u8_MYMODULE_MODE_ON ) )
-    {
-        t_u8Result = (uint8)ON;
-    }
-
-    return t_u8Result;
-}
 
 
-/**
- * @brief   内部状態更新
- * @details 前回値と現在値を比較し、内部状態を更新する。
- *
- * @scope   internal
- */
-static void
-s_vdModuleUpdate( void )
-{
-    s_u8ModuleMode_o = s_u8ModuleMode;
-}
+/*+++ end of file ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
