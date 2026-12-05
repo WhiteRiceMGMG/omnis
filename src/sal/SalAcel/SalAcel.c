@@ -33,10 +33,10 @@
  * @name 外部公開変数・定数定義
  * @{
  */
-/** @brief アクセル開度 */
+/** @brief アクセル開度 [100/256] */
 uint8 g_u8SalAcelPct;
 
-/** @brief アクセル補正有無 */
+/** @brief アクセル補正有無 [1] */
 uint8 g_u8SalAcelFlg;
 
 /** @} */
@@ -46,11 +46,11 @@ uint8 g_u8SalAcelFlg;
  * @name 内部公開変数・定数定義
  * @{
  */
-/** @brief アクセルデッドバンド */
-#define s_u8_ACELCRT_DEADBAND  ((uint8_t)((4.) / ((100.) / (256.) + 0.5)))
+/** @brief アクセルデッドバンド [100/256] */
+#define s_u8_ACELCRT_DEADBAND  ((uint8)((4.) / ((100.) / (256.) + 0.5)))
 
-/** @brief アクセル開度 */
-static uint8 s_u8SalAcelThlpctO;
+/** @brief アクセル開度 [100/256] */
+static uint8 s_u8SalAcelPctO;
 /** @} */
 /*+++ internal function prototype ++++++++++++++++++++++++++++++++++++++++++++*/
 
@@ -63,17 +63,17 @@ static uint8 s_u8SalAcelThlpctO;
  */
 void g_vdSalAceInit( void )
 {
-#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
-    vdgLogPrint( "start g_vdSalAceInit()" );
+#if ( g_PRT_LOG_SETTING == g_PRT_LOG_VALID )
+    g_vdLogPrint( "start g_vdSalAceInit()" );
 #endif
-    s_u8SalAcelThlpctO  = (uint8)0;
+    s_u8SalAcelPctO  = (uint8)0;
     g_u8SalAcelPct = (uint8)0;
     g_u8SalAcelFlg = (uint8)OFF;
 
-#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
-    vdgLogArgPrint( "s_u8SalAcelThlpctO = %d", (uint32_t)s_u8SalAcelThlpctO );
-    vdgLogArgPrint( "g_u8SalAcelPct = %d", (uint32_t)g_u8SalAcelPct );
-    vdgLogArgPrint( "g_u8SalAcelFlg = %d", (uint32_t)g_u8SalAcelFlg );
+#if ( g_PRT_LOG_SETTING == g_PRT_LOG_VALID )
+    g_vdLogArgPrint( "s_u8SalAcelPctO = %d", (uint32)s_u8SalAcelPctO );
+    g_vdLogArgPrint( "g_u8SalAcelPct = %d", (uint32)g_u8SalAcelPct );
+    g_vdLogArgPrint( "g_u8SalAcelFlg = %d", (uint32)g_u8SalAcelFlg );
 #endif
 }
 
@@ -85,61 +85,52 @@ void g_vdSalAceInit( void )
  */
 uint8 g_vdSalAcel16msin( void )
 {
-#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
-    vdgLogPrint( "start g_vdSalAcel16msin()" );
-    vdgLogArgPrint( "input : s_u8SalAcelThlpctO = %d", (uint32_t)s_u8SalAcelThlpctO );
-    vdgLogArgPrint( "input : g_u8SalAcelPct = %d", (uint32_t)g_u8SalAcelPct );
-    vdgLogArgPrint( "input : g_u8SalAcelFlg = %d", (uint32_t)g_u8SalAcelFlg );
+#if ( g_PRT_LOG_SETTING == g_PRT_LOG_VALID )
+    g_vdLogPrint( "start g_vdSalAcel16msin()" );
+    g_vdLogArgPrint( "input : s_u8SalAcelPctO = %d", (uint32)s_u8SalAcelPctO );
+    g_vdLogArgPrint( "input : g_u8SalAcelPct = %d", (uint32)g_u8SalAcelPct );
+    g_vdLogArgPrint( "input : g_u8SalAcelFlg = %d", (uint32)g_u8SalAcelFlg );
 #endif
 
-/* ↓削除予定 */
-    uint8_t u8tAcelpct;
-    uint8_t u8tAcelpctO;
-    uint8_t u8tPctdelta;
-    uint8_t u8tCrtflg;
-/* ↑削除予定 */
+    uint16 t_u16AcelAdc;
+    uint16 t_u16AcelPct;
     uint8 t_u8AcelPct;
     uint8 t_u8AcelPctO;
     uint8 t_u8PctDelta;
     uint8 t_u8Crtflg;
-/* 以下編集予定 */
 
-/* 以下はまだ編集してない。 */
-    u8tAcelpct = u8gBios2bswifAcelthl;
-    u8tAcelpctO = u8sSacelcrtThlpctO;
+    /* get acel adc value */
+    t_u16AcelAdc = g_u16IoaGetAdc( g_ID_ADC_ACEL );
 
-    if ( u8tAcelpct > u8g_MAX )
+    /* convert 100/65536 → 100/256 */
+    t_u8AcelPct = (uint8)(t_u16AcelAdc >> 8U);
+
+    
+    if ( t_u8AcelPct > s_u8SalAcelPctO )
     {
-        u8tAcelpct = u8g_MAX;
-    }
-
-    if ( u8tAcelpct >= u8tAcelpctO )
-    {
-        u8tPctdelta = u8tAcelpct - u8tAcelpctO;
+        t_u8PctDelta = t_u8AcelPct - s_u8SalAcelPctO;
     }
     else
     {
-        u8tPctdelta = u8tAcelpctO - u8tAcelpct;
+        t_u8PctDelta = s_u8SalAcelPctO - t_u8AcelPct;
     }
 
-
-    u8tCrtflg = (uint8_t)OFF;
-    if ( u8tPctdelta <= u8s_ACELCRT_DEADBAND )
+    t_u8CrtFlg = (uint8)OFF;
+    if ( t_u8PctDelta <= s_u8_ACELCRT_DEADBAND )
     {
-        u8tCrtflg = (uint8_t)ON;
-        u8tAcelpct = u8tAcelpctO;
+        t_u8CrtFlg = (uint8)ON;
+        u8tAcelPct = s_u8SalAcelPctO;
     }
 
-    u8sSacelcrtThlpctO = u8tAcelpct;
-    u8gSacelcrtifThlpct = u8tAcelpct;
-    u8gSacelcrtifCrtflg = u8tCrtflg;
+    s_u8SalAcelPctO = t_u8AcelPct;
+    g_u8SalAcelPct = t_u8AcelPct;
+    g_u8SalAcelFlg = t_u8CrtFlg;
 
-#if ( PRINT_LOG_SETTING_CONF == PRINT_LOG_SETTING_VALID )
-    vdgLogArgPrint( "output : u8sSacelcrtThlpctO = %d", (uint32_t)u8sSacelcrtThlpctO );
-    vdgLogArgPrint( "output : u8gSacelcrtifThlpct = %d", (uint32_t)u8gSacelcrtifThlpct );
-    vdgLogArgPrint( "output : u8gSacelcrtifCrtflg = %d", (uint32_t)u8gSacelcrtifCrtflg );
+#if ( g_PRT_LOG_SETTING == g_PRT_LOG_VALID )
+    g_vdLogArgPrint( "output : s_u8SalAcelPctO = %d", (uint32)s_u8SalAcelPctO );
+    g_vdLogArgPrint( "output : g_u8SalAcelPct = %d", (uint32)g_u8SalAcelPct );
+    g_vdLogArgPrint( "output : g_u8SalAcelFlg = %d", (uint32)g_u8SalAcelFlg );
 #endif
-
 }
 
 /*+++ internal function ++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
